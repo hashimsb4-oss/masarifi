@@ -241,6 +241,7 @@ function isEmpty(s){
   return !Object.values(s.months).some(m=>m.expenses.length||m.savings.length||m.freelance.length||m.clients.some(c=>c.payments.length));
 }
 let state=migrate(load()||{settings:clone(DEFAULTS),months:{}});
+if(isEmpty(state))state={settings:clone(DEFAULTS),months:{}};
 try{localStorage.setItem(KEY+'_t','1');localStorage.removeItem(KEY+'_t');}catch(e){storageOK=false;}
 
 const curKey=()=>mk(todayStr());
