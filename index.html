@@ -121,7 +121,7 @@ code{background:#0d0f12;border-radius:6px;padding:0 5px;font-size:12px;direction
 <body>
 <div id="banner"></div>
 <header><div class="wrap">
-  <div class="brand">مصاريفي <span id="syncDot" class="sync" onclick="go('set')"></span><small>شهر اللوك إن 🔒</small></div>
+  <div class="brand">مصاريفي<small>شهر اللوك إن 🔒</small></div>
   <div class="mnav">
     <button onclick="shiftMonth(-1)" aria-label="الشهر السابق">›</button>
     <span id="monthLabel"></span>
@@ -152,19 +152,33 @@ code{background:#0d0f12;border-radius:6px;padding:0 5px;font-size:12px;direction
 <script>
 /* ============ البيانات الأساسية ============ */
 const KEY='masarifi_v1';
-/* الكود عام وما بيه أي بيانات شخصية. البيانات الحقيقية تنحفظ بالمتصفح وبالريبو الخاص (المزامنة) */
 const DEFAULTS={
-  clients:[],
-  fixed:[],
-  cats:[
-    {id:'food',name:'أكل',icon:'🍽️',budget:0,daily:true},
-    {id:'transport',name:'تنقل',icon:'🚕',budget:0,daily:true},
-    {id:'cafe',name:'كهوة',icon:'☕',budget:0,daily:true},
-    {id:'misc',name:'متفرقات وطوارئ',icon:'🧾',budget:0,daily:false}
+  clients:[
+    {id:'c1',name:'ماس هوم',expected:1000000},
+    {id:'c2',name:'بوابة المستقبل',expected:1000000},
+    {id:'c3',name:'لافندر',expected:900000},
+    {id:'c4',name:'يورب كار',expected:500000},
+    {id:'c5',name:'تاج كار',expected:250000},
+    {id:'c6',name:'علي أسعد',expected:500000},
+    {id:'c7',name:'مدرسة ألق بغداد',expected:200000},
+    {id:'c8',name:'دكتور زيد',expected:500000},
+    {id:'c9',name:'تدبير السلطان',expected:200000}
   ],
-  savingsGoal:0
+  fixed:[
+    {id:'f1',name:'إيجار + مولدة',amount:530000},
+    {id:'f2',name:'الأهل',amount:400000},
+    {id:'f3',name:'الجامعة',amount:350000},
+    {id:'f4',name:'إنترنت',amount:35000}
+  ],
+  cats:[
+    {id:'food',name:'أكل',icon:'🍽️',budget:700000,daily:true},
+    {id:'transport',name:'تنقل',icon:'🚕',budget:500000,daily:true},
+    {id:'cafe',name:'كهوة',icon:'☕',budget:150000,daily:true},
+    {id:'misc',name:'متفرقات وطوارئ',icon:'🧾',budget:300000,daily:false}
+  ],
+  savingsGoal:1500000
 };
-const DEFAULT_DATA_REPO='hashimsb4-oss/masarifi-data';
+const TRACK_START='2026-12-11';
 const MONTHS=['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'];
 
 /* ============ أدوات ============ */
@@ -209,8 +223,8 @@ function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show'
 let storageOK=true;
 function load(){try{const s=localStorage.getItem(KEY);return s?JSON.parse(s):null;}catch(e){storageOK=false;return null;}}
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){storageOK=false;showBanner();}}
-function save(){state.updatedAt=Date.now();saveLocal();schedulePush();}
-function showBanner(){if(!storageOK)$('#banner').innerHTML='<div class="banner">⚠️ هذا المتصفح ما يحفظ البيانات. فعّل المزامنة أو استخدم "حفظ نسخة" من الإعدادات.</div>';}
+function save(){state.updatedAt=Date.now();saveLocal();}
+function showBanner(){if(!storageOK)$('#banner').innerHTML='<div class="banner">⚠️ هذا المتصفح ما يحفظ البيانات. استخدم "حفظ نسخة" من الإعدادات.</div>';}
 function migrate(s){
   s=s||{};s.settings=s.settings||clone(DEFAULTS);s.months=s.months||{};
   ['clients','fixed','cats'].forEach(k=>{if(!Array.isArray(s.settings[k]))s.settings[k]=clone(DEFAULTS[k]);});
@@ -242,7 +256,7 @@ function ensureMonth(key){
       fixed:s.fixed.map(f=>({id:f.id,name:f.name,amount:f.amount,paid:false,paidDate:null})),
       cats:s.cats.map(c=>({...c})),
       savingsGoal:s.savingsGoal,
-      startDay:(first&&key===curKey())?new Date().getDate():1,
+      startDay:key===mk(TRACK_START)?+TRACK_START.slice(8):1,
       opening:0,
       expenses:[],freelance:[],savings:[]
     };
@@ -306,11 +320,6 @@ function barColor(p){return p>=100?'var(--da)':p>=80?'var(--wa)':'var(--ac)';}
 
 function rHome(m,c){
   let h='';
-  if(isEmpty(state)){
-    h+=`<div class="card hero"><h3>👋 أهلاً بيك</h3>
-      <div class="sm" style="margin-bottom:10px">حتى تبدي، اربط المزامنة وبياناتك راح تنزل تلقائياً. أو ضيف عملاءك ومصاريفك يدوياً من الإعدادات والدخل.</div>
-      <button class="btn" onclick="go('set')">☁️ ربط المزامنة</button></div>`;
-  }
   if(c.mode==='current'){
     const p=c.limit>0?Math.min(100,c.spentToday/c.limit*100):(c.spentToday>0?100:0);
     const cls=c.left<0?'da':(c.left<c.limit*.25?'wa':'ac');
@@ -475,29 +484,8 @@ function rSet(m,c){
     <div class="mu xs" style="margin-bottom:8px">إذا بديت نص الشهر، الميزانيات تنحسب بس للأيام الباقية</div>
     <input class="in" type="number" min="1" max="${c.dim}" value="${c.sd}" onchange="setStart(this.value)"></div>`;
 
-  if(sync.token){
-    h+=`<div class="card"><h3>☁️ المزامنة <span class="sync ${syncStatus}">${syncLabel()}</span></h3>
-      <div class="mu sm">مربوطة بـ <code>${esc(sync.repo)}</code></div>
-      ${sync.last?`<div class="mu xs">آخر مزامنة: ${new Date(sync.last).toLocaleString('ar-IQ',{hour:'2-digit',minute:'2-digit',day:'numeric',month:'numeric'})}</div>`:''}
-      ${syncStatus==='err'&&syncErr?`<div class="da xs" style="margin-top:4px">${esc(syncErr)}</div>`:''}
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" onclick="startSync(true)">🔄 زامن هسه</button><button class="btn g" onclick="disconnectSync()">فصل هذا الجهاز</button></div></div>`;
-  }else{
-    h+=`<div class="card"><h3>☁️ المزامنة بين أجهزتك</h3>
-      <div class="mu xs" style="margin-bottom:8px">بياناتك تنحفظ بريبو خاص (Private) بحسابك على GitHub، فتشوف نفس الأرقام بالموبايل واللابتوب.</div>
-      <label class="fl">ريبو البيانات</label><input id="syRepo" class="in" dir="ltr" value="${esc(sync.repo||DEFAULT_DATA_REPO)}">
-      <label class="fl">التوكن (Token)</label><input id="syTok" class="in" dir="ltr" type="password" placeholder="github_pat_…">
-      <div style="margin-top:10px"><button class="btn" onclick="connectSync()">ربط</button></div>
-      <details class="help"><summary>شلون أطلع التوكن؟ (مرة وحدة لكل جهاز)</summary><ol>
-        <li>افتح <code>github.com/settings/personal-access-tokens/new</code></li>
-        <li>Token name: <code>masarifi</code> • Expiration: سنة</li>
-        <li>Repository access ← <b>Only select repositories</b> ← اختار <code>masarifi-data</code></li>
-        <li>Permissions ← Repository ← <b>Contents</b> ← <b>Read and write</b></li>
-        <li>Generate token، انسخه والصقه هنا</li>
-      </ol><div class="mu xs">التوكن يفتح ريبو البيانات بس، وينحفظ بهذا الجهاز وما يطلع لأي مكان ثاني.</div></details></div>`;
-  }
-
   h+=`<div class="card"><h3>💾 النسخة الاحتياطية</h3>
-    <div class="mu xs" style="margin-bottom:10px">البيانات محفوظة بهذا المتصفح. خذ نسخة كل أسبوع، وتكدر ترجعها على أي جهاز.</div>
+    <div class="mu xs" style="margin-bottom:10px">تسجيلاتك محفوظة بهذا المتصفح. خذ نسخة كل فترة للاحتياط.</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="exportData()">⬇️ حفظ نسخة</button><button class="btn g" onclick="$('#importFile').click()">⬆️ استرجاع نسخة</button></div></div>`;
 
   h+=`<div class="card"><h3>🗑️ منطقة الخطر</h3><button class="btn d" onclick="resetMonth()">تصفير بيانات ${monthName(viewKey)}</button></div>`;
@@ -677,79 +665,10 @@ function resetMonth(){
   delete state.months[viewKey];ensureMonth(viewKey);save();render();toast('تصفّر الشهر');
 }
 
-/* ============ المزامنة مع GitHub (ريبو خاص) ============ */
-const SKEY='masarifi_sync';
-let sync=(()=>{try{return JSON.parse(localStorage.getItem(SKEY))||{};}catch(e){return {};}})();
-let syncStatus='off',syncErr='',pushTimer=null,pushing=false,pushAgain=false;
-function saveSync(){try{localStorage.setItem(SKEY,JSON.stringify(sync));}catch(e){}}
-function syncLabel(){return {off:'محلي',ok:'☁️ متزامن',busy:'⏳ يزامن…',err:'⚠️ ما تزامن'}[syncStatus];}
-function setSync(s,err){syncStatus=s;syncErr=err||'';const d=$('#syncDot');if(d){d.className='sync '+s;d.textContent=sync.token?syncLabel():'';}if(tab==='set'&&!$('#modal:not(.hidden)'))render();}
-function toB64(str){const b=new TextEncoder().encode(str);let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s);}
-function fromB64(b64){const s=atob(b64.replace(/\s/g,''));return new TextDecoder().decode(Uint8Array.from(s,c=>c.charCodeAt(0)));}
-function ghErr(st){return st===401?'التوكن غلط أو منتهي':st===403?'التوكن ما عنده صلاحية Contents: Read and write':st===404?'الريبو ما موجود أو التوكن ما يشمله':'خطأ من GitHub ('+st+')';}
-async function gh(method,body){
-  const url='https://api.github.com/repos/'+sync.repo.split('/').map(encodeURIComponent).join('/')+'/contents/data.json';
-  return fetch(url,{method,cache:'no-store',headers:{'Authorization':'Bearer '+sync.token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},body:body?JSON.stringify(body):undefined});
-}
-async function pull(){
-  const r=await gh('GET');
-  if(r.status===404){const t=await fetch('https://api.github.com/repos/'+sync.repo,{cache:'no-store',headers:{'Authorization':'Bearer '+sync.token}});if(!t.ok)throw new Error(ghErr(t.status));sync.sha=null;return null;}
-  if(!r.ok)throw new Error(ghErr(r.status));
-  const j=await r.json();sync.sha=j.sha;saveSync();
-  return JSON.parse(fromB64(j.content));
-}
-async function push(){
-  const body={message:'تحديث '+new Date().toISOString(),content:toB64(JSON.stringify(state))};
-  if(sync.sha)body.sha=sync.sha;
-  let r=await gh('PUT',body);
-  if(r.status===409||r.status===422){const g=await gh('GET');if(g.ok){body.sha=(await g.json()).sha;}else delete body.sha;r=await gh('PUT',body);}
-  if(!r.ok)throw new Error(ghErr(r.status));
-  sync.sha=(await r.json()).content.sha;sync.last=Date.now();saveSync();
-}
-function schedulePush(){if(!sync.token)return;clearTimeout(pushTimer);setSync('busy');pushTimer=setTimeout(doPush,1200);}
-async function doPush(){
-  pushTimer=null;
-  if(pushing){pushAgain=true;return;}
-  pushing=true;
-  try{await push();setSync('ok');}catch(e){setSync('err',e.message);}
-  pushing=false;if(pushAgain){pushAgain=false;doPush();}
-}
-async function startSync(interactive){
-  if(!sync.token||!sync.repo){setSync('off');return;}
-  setSync('busy');
-  try{
-    const remote=await pull();
-    if(remote&&remote.settings&&remote.months){
-      const rem=migrate(remote);
-      if(isEmpty(state)||(rem.updatedAt||0)>=(state.updatedAt||0)){state=rem;saveLocal();render();}
-      else if(interactive&&!isEmpty(rem)&&!confirm('البيانات بهذا الجهاز أحدث من السحابة.\nموافق = ارفع بيانات هذا الجهاز\nإلغاء = نزّل بيانات السحابة')){state=rem;saveLocal();render();}
-      else await push();
-    }else await push();
-    sync.last=Date.now();saveSync();setSync('ok');
-    if(interactive)toast('تمت المزامنة ✓');
-  }catch(e){setSync('err',e.message);if(interactive)toast(e.message);}
-}
-async function connectSync(){
-  const repo=($('#syRepo').value||'').trim().replace(/^https?:\/\/github\.com\//,'').replace(/\/$/,'');
-  const token=($('#syTok').value||'').trim();
-  if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){toast('اكتب الريبو بهذا الشكل: user/repo');return;}
-  if(!token){toast('الصق التوكن');return;}
-  sync={repo,token,sha:null};saveSync();
-  await startSync(true);
-  if(syncStatus==='err'){sync={};saveSync();setSync('off');}
-  render();
-}
-function disconnectSync(){
-  if(!confirm('تفصل المزامنة من هذا الجهاز؟ البيانات تبقى بالسحابة وبهذا الجهاز.'))return;
-  sync={};saveSync();setSync('off');render();
-}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&sync.token&&!pushing&&!pushTimer)startSync(false);});
-
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
 showBanner();
 render();
-setSync(sync.token?'busy':'off');
-startSync(false);
+
 </script>
 </body>
 </html>
